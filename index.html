@@ -4904,7 +4904,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
   function screenOf(cam,x,y){const v=new core.Vec3(x,0,-y).project(cam),r=core.renderer.domElement.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height];}   // según el lienzo 3D, no la ventana
   window.aptoPlanOverlay=cam=>{
     lastCam=cam;if(!on&&!checking)return;
-    core=core||aptoCoreGet();
+    core=aptoCoreGet();                                  // siempre la referencia viva: al arrancar el lienzo aún no existe
     const o=screenOf(cam,0,0),ex=screenOf(cam,1,0),ey=screenOf(cam,0,1);
     const a=ex[0]-o[0],b=ex[1]-o[1],c=ey[0]-o[0],d=ey[1]-o[1],k=Math.hypot(a,b);   // k: píxeles por metro
     if(style==="pluma"&&Math.abs(Math.log(k/px))>.18){px=k;build();}               // el temblor se mide en píxeles: se rehace al hacer zoom
@@ -4915,7 +4915,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
       T.t.setAttribute("text-anchor",T.center?"middle":"start");T.t.setAttribute("dominant-baseline",T.center?"central":"alphabetic");}
     for(const g of tags){const p=[o[0]+a*g.x+c*g.y,o[1]+b*g.x+d*g.y];g.n.setAttribute("transform",`translate(${p[0]} ${p[1]})`);}
   };
-  const redraw=()=>{(core||(window.aptoCoreGet&&(core=aptoCoreGet())))&&core.redraw();};
+  const redraw=()=>{window.aptoCoreGet&&aptoCoreGet().redraw();};
   function paint(){
     btn.setAttribute("aria-pressed",on);chk&&chk.setAttribute("aria-pressed",checking);sel.hidden=!on;
     svg.setAttribute("class",["co-"+style,on&&"show-plan",checking&&"show-check"].filter(Boolean).join(" "));
@@ -4977,7 +4977,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
   }
 
   function check(){
-    core=core||aptoCoreGet();
+    core=aptoCoreGet();
     const rows=[];
     // Muros: cada pieza del DXF contra el corte a 1 m de todas las mallas de muro (sin las del vecino)
     {const walls=section(meshes(n=>/^(Merged_Muro|Muro\d)/.test(n)&&!/vecino/i.test(n)),1.0),P=DXF["A-MUROS"].map(pts);
@@ -5025,7 +5025,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
     report.innerHTML=`<h2>Modelo 3D contra el plano</h2><p>Tolerancia ${TOL} mm. Verde: coincide. Rojo: se separa más de ${TOL} mm. Gris: diferencia aceptada.</p><ul>${li}</ul>`;
   }
   build();paint();
-  window.aptoPlanCheck=()=>{core=core||aptoCoreGet();return check();};       // para revisar desde la consola
+  window.aptoPlanCheck=()=>{core=aptoCoreGet();return check();};       // para revisar desde la consola
 })();
 </script><script>
 /* Cotas de mirada (modo Paseo). Botón «Cotas» (tecla M): al quedarse mirando algo aparecen sus medidas con un
@@ -5153,7 +5153,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
   let shown=null,cand=null,candAt=0,lostAt=0;
   function gaze(){
     if(!on||document.body.dataset.view!=="walk"||!window.aptoCoreGet)return;
-    core=core||aptoCoreGet();if(!core.Ray)return;ray=ray||new core.Ray();cam=core.camera;
+    core=aptoCoreGet();if(!core.Ray||!core.renderer||!core.camera)return;ray=ray||new core.Ray();cam=core.camera;   // referencia viva: al arrancar el motor aún no está completo
     ray.setFromCamera({x:0,y:0},cam);ray.far=8;
     let target=null;
     for(const h of ray.intersectObjects(core.scene.children,true)){if(skip(h))continue;target=targetAt(h);break;}
