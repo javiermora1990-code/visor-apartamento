@@ -4826,7 +4826,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
   const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id);
   const LAYERS=["A-MOBILIARIO","A-SANITARIOS","A-PUERTAS","A-VENTANAS","A-COCINA","A-MUROS","A-COTAS","A-TEXTOS"];
   const STYLES=[["vino","Cotas en vino"],["sepia","Cotas en sepia"],["pluma","Cotas a pluma"]];
-  let style=localStorage.getItem("plano-cotas");if(!STYLES.some(s=>s[0]===style))style="vino";
+  let style="sepia";   // cotas en sepia por defecto. No se guarda nada: dentro del marco de Apps Script el móvil puede bloquear el almacenamiento
 
   /* ---------- interfaz ---------- */
   const bar=document.createElement("div");bar.id="plano-bar";bar.className="panel";
@@ -4922,7 +4922,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
     report.hidden=!checking;redraw();
   }
   btn.addEventListener("click",()=>{on=!on;paint();});
-  sel.addEventListener("change",()=>{style=sel.value;localStorage.setItem("plano-cotas",style);dispatchEvent(new CustomEvent("apto-cotas-style",{detail:style}));build();paint();});
+  sel.addEventListener("change",()=>{style=sel.value;dispatchEvent(new CustomEvent("apto-cotas-style",{detail:style}));build();paint();});
   chk&&chk.addEventListener("click",()=>{checking=!checking;if(checking&&!result){result=check();mark();showResult();}paint();});
 
   /* ---------- medición: modelo 3D contra el plano ---------- */
@@ -5043,7 +5043,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
 (()=>{
   const S=Math.SQRT1_2,DWELL=420,LINGER=650,GAZE_MS=110,OFF=.07,IN=.03,FADE=260;
   const LAYERS=[["paredes","Paredes"],["cocina","Cocina"],["sanitarios","Sanitarios"],["puertas","Puertas"],["mobiliario","Mobiliario"]];
-  const DEFAULT_ON=["paredes","cocina","sanitarios","puertas"],STORE="cotas-capas-2";
+  const DEFAULT_ON=["paredes","cocina","sanitarios","puertas"];
   const fmt=v=>v.toFixed(2).replace(".",",");
 
   /* ---------- muros del plano (para saber si una cota caería dentro de un muro) ---------- */
@@ -5103,7 +5103,7 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
 
   /* ---------- interfaz ---------- */
   const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
-  let enabled=new Set(JSON.parse(localStorage.getItem(STORE)||"null")||DEFAULT_ON),on=false;
+  let enabled=new Set(DEFAULT_ON),on=false;          // sin recordar nada entre visitas
   const bar=document.createElement("div");bar.id="cotas-bar";bar.className="panel";
   bar.innerHTML='<button type="button" id="cotas-btn" aria-pressed="false" aria-keyshortcuts="M" title="Mostrar la medida de lo que miras (M)">Cotas</button>'+
     '<details id="cotas-filter"><summary aria-label="Qué se puede medir">▾</summary><div>'+
@@ -5113,10 +5113,10 @@ for(const obstacle of movingObstacles)nearbyObstacles.add(obstacle);for(let n of
   document.body.append(svg,bar,live);
   const btn=$("cotas-btn");
   const setStyle=s=>svg.setAttribute("class","co-"+(["vino","sepia","pluma"].includes(s)?s:"vino"));
-  setStyle(localStorage.getItem("plano-cotas"));addEventListener("apto-cotas-style",e=>setStyle(e.detail));
+  setStyle("sepia");addEventListener("apto-cotas-style",e=>setStyle(e.detail));
   btn.addEventListener("click",()=>{on=!on;btn.setAttribute("aria-pressed",on);if(!on)show(null,true);});
   bar.querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{
-    i.checked?enabled.add(i.value):enabled.delete(i.value);localStorage.setItem(STORE,JSON.stringify([...enabled]));
+    i.checked?enabled.add(i.value):enabled.delete(i.value);
     if(shown&&!enabled.has(shown.layer))show(null,true);}));
 
   /* ---------- rayos ---------- */
